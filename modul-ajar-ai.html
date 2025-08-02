@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Modul Ajar Bertenaga AI</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Library untuk html-docx-js untuk ekspor Word yang lebih baik -->
+    <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    
+    <!-- Icon Library -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/phosphor-icons/1.4.2/css/icons.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        .output-table, .rubric-table-output {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            margin-bottom: 1rem;
+        }
+        .output-table td, .rubric-table-output td, .rubric-table-output th {
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            vertical-align: top;
+            word-wrap: break-word;
+        }
+        .rubric-table-output th {
+            background-color: #f1f5f9;
+            font-weight: bold;
+        }
+        .output-table .label-cell {
+            font-weight: 600;
+            width: 25%;
+            background-color: #f8fafc;
+        }
+        .output-table .header-cell {
+            font-weight: 700;
+            font-size: 1.125rem;
+            text-align: center;
+            padding: 10px;
+            color: #1e293b;
+        }
+        /* Loading Modal Styles */
+        #ai-loading-modal .spinner {
+            border-color: #a855f7;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Stepper UI Styles */
+        .stepper-nav-item {
+            transition: all 0.3s ease;
+        }
+        .stepper-nav-item.active {
+            font-weight: 700;
+            color: #4f46e5; /* indigo-600 */
+            border-color: #4f46e5;
+        }
+        .stepper-nav-item.completed {
+            color: #16a34a; /* green-600 */
+        }
+        .progress-bar-kemenag { background-color: #22c55e; } /* green-500 */
+        .progress-bar-kemendikbud { background-color: #3b82f6; } /* blue-500 */
+
+        /* Modal Scroll */
+        #welcome-modal > div, #assessment-modal > div {
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    
+    <!-- Welcome Modal -->
+    <div id="welcome-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-8 transform transition-all duration-300 scale-95 opacity-0">
+            <h2 class="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-400 mb-4">Selamat Datang!</h2>
+            <p class="text-slate-600 mb-6">Ini adalah aplikasi Generator Modul Ajar yang ditenagai oleh AI. Ikuti langkah-langkah mudah berikut untuk memulai:</p>
+            <ol class="list-decimal list-inside space-y-4 text-slate-700">
+                <li>
+                    <span class="font-semibold">Pilih Format:</span> Pilih format modul ajar yang Anda butuhkan (Kemendikdasmen atau Kemenag).
+                </li>
+                <li>
+                    <span class="font-semibold">Isi Informasi Kunci:</span> Pada form yang muncul, isi bagian <span class="font-bold text-purple-700">Identitas Modul Ajar</span> (Mata Pelajaran, Fase, Materi, dan Praktik Pedagogis).
+                </li>
+                <li>
+                    <span class="font-semibold">Gunakan Bantuan AI:</span> Klik tombol <span class="font-bold text-indigo-600">"Buat Draf Lengkap dengan AI"</span>. AI akan secara otomatis mengisi seluruh bagian modul ajar untuk Anda.
+                </li>
+                <li>
+                    <span class="font-semibold">Tinjau & Edit:</span> Periksa kembali draf yang dibuat AI. Anda memiliki kontrol penuh untuk mengedit dan menyempurnakan setiap bagian sesuai kebutuhan Anda.
+                </li>
+                 <li>
+                    <span class="font-semibold">Generate Dokumen:</span> Jika sudah puas, klik tombol <span class="font-bold text-blue-600">"Generate Dokumen Final"</span> di bagian paling bawah untuk melihat pratinjau dan mengunduh hasilnya dalam format Word.
+                </li>
+            </ol>
+            <div class="mt-8 text-right">
+                <button id="close-welcome-modal" class="bg-blue-500 text-white font-semibold py-2 px-6 rounded-lg hover:bg-blue-600 transition-all">Mengerti, Mari Mulai!</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- AI Full Draft Loading Modal -->
+    <div id="ai-loading-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-70 z-50 flex items-center justify-center p-4 text-white">
+        <div class="text-center">
+            <div class="spinner w-16 h-16 border-4 rounded-full mx-auto mb-4"></div>
+            <h2 class="text-3xl font-bold mb-2">AI sedang bekerja...</h2>
+            <p id="ai-status-text" class="text-lg text-slate-300">Menyiapkan draf modul ajar Anda.</p>
+        </div>
+    </div>
+
+    <!-- Modal untuk menampilkan Soal Asesmen dari AI -->
+    <div id="assessment-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl p-8 transform transition-all duration-300 scale-95 opacity-0">
+            <div class="flex justify-between items-start">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4">Hasil Soal Asesmen dari AI</h2>
+                <button id="close-assessment-modal-btn" class="text-slate-500 hover:text-slate-800">&times;</button>
+            </div>
+            <div id="assessment-modal-content" class="prose max-w-none text-slate-700 space-y-4">
+                <!-- Konten soal dari AI akan dimasukkan di sini -->
+            </div>
+            <div class="mt-8 text-right space-x-4">
+                <button id="copy-assessment-text-btn" class="bg-sky-500 text-white font-semibold py-2 px-6 rounded-lg hover:bg-sky-600 transition-all">Salin Teks</button>
+                <button id="close-assessment-modal-btn-2" class="bg-slate-200 text-slate-700 font-semibold py-2 px-6 rounded-lg hover:bg-slate-300 transition-all">Tutup</button>
+            </div>
+            <div id="copy-assessment-feedback" class="hidden mt-4 text-sm text-green-700">Teks berhasil disalin ke clipboard!</div>
+        </div>
+    </div>
+
+
+    <div id="selection-page" class="container mx-auto p-8 flex flex-col items-center justify-center min-h-screen">
+        <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-400 mb-4">
+            Pilih Format Modul Ajar
+        </h1>
+        <p class="text-slate-500 mt-2 text-lg mb-12 text-center">Silakan pilih format yang sesuai dengan instansi Anda.</p>
+        <div class="flex flex-col md:flex-row gap-8 w-full max-w-4xl">
+            <button onclick="showForm('kemendikbud')" class="flex-1 bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-105 transition-all duration-300 border border-slate-200 group">
+                <img src="https://freeimghost.net/images/2025/07/08/Logo-kemendikbud.png" alt="Logo Kemendikbud" class="h-24 mx-auto mb-6" onerror="this.onerror=null;this.src='https://placehold.co/100x100/e0e7ff/1e293b?text=Logo';">
+                <h2 class="text-2xl font-bold text-slate-800 text-center">Kementerian Pendidikan Dasar dan Menengah</h2>
+                <p class="text-slate-500 text-center mt-2">Format standar nasional.</p>
+            </button>
+            <button onclick="showForm('kemenag')" class="flex-1 bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-105 transition-all duration-300 border border-slate-200 group">
+                <img src="https://freeimghost.net/images/2025/06/30/LOGO-KEMENAG.png" alt="Logo Kemenag" class="h-24 mx-auto mb-6" onerror="this.onerror=null;this.src='https://placehold.co/100x100/d1fae5/1e293b?text=Logo';">
+                <h2 class="text-2xl font-bold text-slate-800 text-center">Kementerian Agama</h2>
+                <p class="text-slate-500 text-center mt-2">Format dengan integrasi Kurikulum Cinta.</p>
+            </button>
+        </div>
+        <div class="mt-16 text-center">
+            <h3 class="text-xl font-bold text-slate-700 mb-4">Referensi Kurikulum</h3>
+            <div class="flex flex-wrap justify-center gap-4">
+                <a href="https://guru.kemdikbud.go.id/kurikulum/referensi-penerapan/capaian-pembelajaran/" target="_blank" rel="noopener noreferrer" class="bg-blue-500 text-white font-semibold py-2 px-6 rounded-lg hover:bg-blue-600 transition-all">
+                    Lihat CP Kemendikdasmen
+                </a>
+                <a href="https://drive.google.com/file/d/1FjdnIGFQkzOuKtqOoVI2pSpuA4dW-o2t/view" target="_blank" rel="noopener noreferrer" class="bg-green-500 text-white font-semibold py-2 px-6 rounded-lg hover:bg-green-600 transition-all">
+                    Lihat CP PAI & Bahasa Arab (Kemenag)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Containers for Forms -->
+    <div id="kemendikbud-form-container" class="hidden"></div>
+    <div id="kemenag-form-container" class="hidden"></div>
+
+    <!-- Template Form, akan di-clone -->
+    <template id="form-template">
+         <div class="container mx-auto p-4 sm:p-6 md:p-8 max-w-7xl">
+             <header class="text-center mb-10 no-print">
+                 <button onclick="showSelectionPage()" class="mb-4 text-blue-600 hover:text-blue-800">&larr; Kembali ke Pilihan</button>
+                 <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-400 form-title"></h1>
+                 <p class="text-slate-500 mt-2 text-lg form-subtitle"></p>
+             </header>
+            
+             <div class="draft-restore-prompt hidden sticky top-0 z-40 p-4 mb-4 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 flex justify-between items-center rounded-lg">
+                 <p>Kami menemukan draf yang belum selesai. Ingin melanjutkannya?</p>
+                 <div>
+                     <button class="restore-draft-btn bg-green-500 text-white px-4 py-1 rounded-md hover:bg-green-600">Ya, Lanjutkan</button>
+                     <button class="dismiss-draft-btn bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-600 ml-2">Tidak, Hapus</button>
+                 </div>
+             </div>
+
+             <form class="rpp-form bg-white/70 backdrop-blur-xl p-4 sm:p-8 rounded-2xl shadow-2xl shadow-slate-300/40 border border-slate-200/80 no-print">
+                 <!-- Stepper UI will be injected here -->
+             </form>
+
+             <div class="output-container hidden mt-12">
+                 <div class="rpp-output bg-white p-6 md:p-10 rounded-2xl shadow-2xl shadow-slate-400/20 border border-slate-200/80"></div>
+                 <div class="mt-8 text-center flex flex-wrap justify-center items-center gap-4 no-print">
+                     <button class="download-word-btn bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-semibold py-3 px-8 rounded-lg hover:shadow-lg hover:shadow-purple-500/30 transition-all duration-300 transform hover:scale-105">Download to Word</button>
+                     <button class="copy-gdocs-btn bg-gradient-to-r from-sky-500 to-teal-500 text-white font-semibold py-3 px-8 rounded-lg hover:shadow-lg hover:shadow-teal-500/30 transition-all duration-300 transform hover:scale-105">Salin untuk Google Docs</button>
+                     <button class="generate-assessment-btn bg-gradient-to-r from-green-500 to-emerald-500 text-white font-semibold py-3 px-8 rounded-lg hover:shadow-lg hover:shadow-emerald-500/30 transition-all duration-300 transform hover:scale-105">
+                        <i class="ph-fill ph-question mr-2"></i> Buat Soal Asesmen (AI)
+                     </button>
+                 </div>
+                 <div class="copy-feedback-msg hidden mt-4 p-3 text-center text-green-800 bg-green-100 rounded-lg">Konten telah disalin! Buka Google Docs, buat dokumen baru, dan tempel (Ctrl+V / Cmd+V).</div>
+             </div>
+            
+             <div class="save-feedback-msg fixed bottom-5 right-5 bg-gray-800 text-white px-4 py-2 rounded-lg shadow-lg opacity-0 transition-opacity duration-500">
+                 Draf disimpan...
+             </div>
+         </div>
+    </template>
+    
+    <!-- Template untuk satu blok pertemuan -->
+    <template id="pertemuan-template">
+        <div class="pertemuan-block border-t-4 border-dashed border-slate-300 pt-6 mt-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-slate-700 pertemuan-title">Langkah-Langkah Pembelajaran Pertemuan 1</h3>
+                <button type="button" class="hapus-pertemuan-btn text-red-500 hover:text-red-700 font-semibold">Hapus Pertemuan</button>
+            </div>
+            <div class="space-y-6">
+                <div><label class="block text-sm font-medium text-slate-600 mb-1">Kegiatan Awal</label><textarea rows="5" class="langkah_awal w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Gunakan tanda (-) untuk bullet point."></textarea></div>
+                <div class="border-t border-slate-200 pt-6 space-y-4"><h4 class="text-lg font-semibold text-slate-800">Kegiatan Inti (Pengalaman Belajar)</h4>
+                    <div><label class="block text-sm font-medium text-slate-600 mb-1">A. Memahami (Berkesadaran, Bermakna)</label><textarea rows="5" class="inti_memahami w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Gunakan tanda (-) untuk bullet point."></textarea></div>
+                    <div><label class="block text-sm font-medium text-slate-600 mb-1">B. Mengaplikasi (Bermakna, Menggembirakan)</label><textarea rows="5" class="inti_mengaplikasi w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Gunakan tanda (-) untuk bullet point."></textarea></div>
+                    <div><label class="block text-sm font-medium text-slate-600 mb-1">C. Merefleksi (Berkesadaran, Bermakna)</label><textarea rows="5" class="inti_merefleksi w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Gunakan tanda (-) untuk bullet point."></textarea></div>
+                </div>
+                <div><label class="block text-sm font-medium text-slate-600 mb-1">Kegiatan Penutup</label><textarea rows="5" class="langkah_penutup w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Gunakan tanda (-) untuk bullet point."></textarea></div>
+            </div>
+        </div>
+    </template>
+
+    <footer class="text-center p-8 text-slate-500 text-sm no-print">
+        <p>© 2025 - Dibuat dengan ❤️ oleh Hanif Nur Rohman</p>
+    </footer>
+
+    <script>
+        // --- GLOBAL STATE & CONSTANTS ---
+        const kurikulumCintaData = { "Cinta kepada Allah Swt. (Hubbullah)": ["Keimanan dan ketakwaan kepada Allah Swt. (Tauhid) sebagai inti dan muara kehidupan.","Mengenal Asmaul Husna untuk meneladani sifat-sifat mulia Allah Swt.","Ibadah sebagai wujud cinta kepada Allah, meliputi shalat, doa, zikir, dan membaca Al-Qur'an dengan khusyu.","Mensyukuri nikmat Allah melalui rasa syukur dalam perilaku sehari-hari."], "Cinta kepada Rasulullah SAW (Hubburrasul)": ["Sejarah kehidupan Rasulullah saw. (Sirah Nabawiyah) dalam membangun kasih sayang di masyarakat.","Mempraktikkan sifat-sifat Rasulullah, seperti sabar, jujur, amanah, lemah lembut, dan dermawan.","Mempelajari hadits-hadits yang mengajarkan cinta dan akhlak mulia."], "Cinta kepada Sesama (Hubbunnaas)": ["Ajaran Islam tentang ukhuwah Islamiyah (persaudaraan dalam Islam) dan ukhuwah insaniyah (persaudaraan kemanusiaan).","Adab kepada orang tua","Adab kepada guru","Adab kepada saudara","Adab kepada tetangga","Adab kepada teman","Adab sesama umat beragama maupun antar umat agama","Memahami akhlak terpuji kepada sesama: ta'awun, tafahum, tasamuh, tawadhu, dan husnuzhan.","Memahami akhlak tercela kepada sesama: ananiah, rafast, gadhab, su'uzhan, ghibah, fitnah, dan namimah"], "Cinta kepada Lingkungan (Hubbulbiah)": ["Penguatan bahwa Islam sebagai agama rahmatan lil 'alamin (rahmat bagi seluruh alam).","Adab pada alam dan lingkungan.","Menghindari fasad. Larangan merusak lingkungan (QS. Al-A'raf: 56 dan QS. Ar-Rum: 41).","Praktik menjaga kebersihan (thaharah), hemat energi (larangan ishraf), dan mengurangi sampah sesuai ajaran Islam."], "Cinta kepada Bangsa dan Negara (Hubbul wathan wal bilad)": ["Ajaran Islam tentang ukhuwah wathaniyah (persaudaraan kebangsaan).","Konsep cinta tanah air dalam Islam (Hubbul Wathan minal Iman).","Menghormati perbedaan suku, budaya, dan agama dalam bingkai persatuan (QS. Al-Hujurat: 13).","Menjaga kedaulatan dan keamanan negara dengan berkontribusi untuk kemajuan bangsa."]};
+        
+        // --- UI NAVIGATION & INITIALIZATION ---
+        function showForm(type) {
+            document.getElementById('selection-page').classList.add('hidden');
+            ['kemendikbud', 'kemenag'].forEach(t => document.getElementById(`${t}-form-container`).classList.add('hidden'));
+            document.getElementById(`${type}-form-container`).classList.remove('hidden');
+        }
+
+        function showSelectionPage() {
+            document.getElementById('selection-page').classList.remove('hidden');
+            ['kemendikbud', 'kemenag'].forEach(t => document.getElementById(`${t}-form-container`).classList.add('hidden'));
+        }
+        
+        function initializeForm(type) {
+            const template = document.getElementById('form-template');
+            const clone = template.content.cloneNode(true);
+            const container = document.getElementById(`${type}-form-container`);
+            clone.querySelector('.form-title').textContent = `Generator Modul Ajar (${type === 'kemendikbud' ? 'KEMENDIKDASMEN' : 'KEMENAG'})`;
+            clone.querySelector('.form-subtitle').textContent = type === 'kemenag' ? 'Format dengan integrasi Kurikulum Cinta.' : 'Format standar nasional.';
+            const formElement = clone.querySelector('.rpp-form');
+            formElement.innerHTML = createStepperUI(type);
+            formElement.id = `rpp-form-${type}`;
+            container.innerHTML = '';
+            container.appendChild(clone);
+            addFormEventListeners(type);
+        }
+
+        function initializeWelcomeModal() {
+            const modal = document.getElementById('welcome-modal');
+            const modalContent = modal.querySelector('div');
+            const closeModalBtn = document.getElementById('close-welcome-modal');
+
+            if (localStorage.getItem('welcomeModalShown') !== 'true') {
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    modalContent.classList.remove('scale-95', 'opacity-0');
+                }, 10);
+            }
+
+            const closeModal = () => {
+                modalContent.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    localStorage.setItem('welcomeModalShown', 'true');
+                }, 300);
+            };
+
+            closeModalBtn.addEventListener('click', closeModal);
+        }
+
+        // Inisialisasi event listener untuk modal asesmen
+        function initializeAssessmentModal() {
+            const modal = document.getElementById('assessment-modal');
+            const closeBtn1 = document.getElementById('close-assessment-modal-btn');
+            const closeBtn2 = document.getElementById('close-assessment-modal-btn-2');
+            const copyBtn = document.getElementById('copy-assessment-text-btn');
+
+            const closeModal = () => {
+                const modalContent = modal.querySelector('div');
+                modalContent.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                }, 300);
+            };
+
+            closeBtn1.addEventListener('click', closeModal);
+            closeBtn2.addEventListener('click', closeModal);
+
+            // --- PERUBAHAN DIMULAI ---
+            // Mengganti navigator.clipboard.writeText dengan document.execCommand('copy')
+            copyBtn.addEventListener('click', () => {
+                const content = document.getElementById('assessment-modal-content').innerText;
+                const feedback = document.getElementById('copy-assessment-feedback');
+
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = content;
+                tempTextarea.style.position = 'absolute';
+                tempTextarea.style.left = '-9999px';
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                tempTextarea.setSelectionRange(0, 99999); // Untuk perangkat mobile
+
+                try {
+                    const successful = document.execCommand('copy');
+                    if (successful) {
+                        feedback.classList.remove('hidden');
+                        setTimeout(() => feedback.classList.add('hidden'), 2000);
+                    } else {
+                         throw new Error('Copy command was not successful');
+                    }
+                } catch (err) {
+                    console.error('Gagal menyalin teks', err);
+                    alert('Gagal menyalin. Browser Anda mungkin tidak mendukung fitur ini.');
+                }
+                
+                document.body.removeChild(tempTextarea);
+            });
+            // --- PERUBAHAN SELESAI ---
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeForm('kemendikbud');
+            initializeForm('kemenag');
+            initializeWelcomeModal();
+            initializeAssessmentModal();
+        });
+
+        // --- DYNAMIC FORM CONTENT CREATION (STEPPER UI) ---
+        function createStepperUI(type) {
+            const sections = [
+                { id: 'identitas_modul', title: 'Identitas Modul', content: createIdentitasHtml(type) },
+                { id: 'identifikasi', title: 'Identifikasi', content: createIdentifikasiHtml(type) },
+                { id: 'desain_pembelajaran', title: 'Desain Pembelajaran', content: createDesainHtml(type) },
+                { id: 'pengalaman_belajar', title: 'Pengalaman Belajar', content: createLangkahHtml(type) },
+                { id: 'asesmen', title: 'Asesmen', content: createAsesmenHtml(type) },
+                { id: 'lampiran', title: 'Lampiran', content: createLampiranHtml(type) },
+                { id: 'pengesahan', title: 'Pengesahan', content: createPengesahanHtml(type) }
+            ];
+
+            const progressBarColor = type === 'kemenag' ? 'progress-bar-kemenag' : 'progress-bar-kemendikbud';
+
+            const navHtml = sections.map((section, index) => `
+                <button type="button" class="stepper-nav-item flex-1 text-center p-4 border-b-4" data-step="${index}">
+                    ${section.title}
+                </button>
+            `).join('');
+            
+            const aiButtonHtml = `
+                <div class="my-6 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-2xl border border-blue-200 text-center">
+                    <h3 class="text-xl font-bold text-slate-800">Butuh Bantuan Cepat?</h3>
+                    <p class="text-slate-600 mb-4">
+                        Isi <strong>Mata Pelajaran, Fase, Materi,</strong> dan pilih <strong>Praktik Pedagogis</strong>, lalu biarkan AI membuatkan draf lengkap untuk Anda.
+                    </p>
+                    <button type="button" id="generate-full-draft-btn_${type}" class="generate-full-draft-btn bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-lg py-3 px-8 rounded-lg hover:shadow-xl hover:shadow-indigo-500/30 transition-all duration-300 transform hover:scale-105">
+                        <i class="ph-fill ph-sparkle mr-2"></i> Buat Draf Lengkap dengan AI
+                    </button>
+                </div>
+            `;
+            
+            const contentHtml = sections.map((section, index) => {
+                let content = section.content;
+                if (index === 0) {
+                    content = aiButtonHtml + content;
+                }
+                return `<div class="stepper-content p-6" data-step-content="${index}" style="display: none;">${content}</div>`;
+            }).join('');
+
+            return `
+                <div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 mb-2">
+                        <div id="progress-bar_${type}" class="h-2.5 rounded-full ${progressBarColor}" style="width: 0%; transition: width 0.5s ease;"></div>
+                    </div>
+                    <nav class="stepper-nav flex border-b border-gray-200 mb-6">${navHtml}</nav>
+                </div>
+                <div class="stepper-content-container">${contentHtml}</div>
+                <div class="stepper-controls flex justify-between mt-8">
+                    <button type="button" class="prev-step-btn bg-slate-200 text-slate-700 font-semibold py-2 px-6 rounded-lg hover:bg-slate-300 transition-all">Sebelumnya</button>
+                    <button type="button" class="next-step-btn bg-blue-500 text-white font-semibold py-2 px-6 rounded-lg hover:bg-blue-600 transition-all">Berikutnya</button>
+                    <button type="submit" class="generate-final-btn bg-green-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-600 transition-all" style="display: none;">Generate Dokumen Final</button>
+                </div>
+            `;
+        }
+
+
+        // --- HTML String Generators for each section ---
+        function createIdentitasHtml(type) {
+            const isKemenag = type === 'kemenag';
+            let kemenagHtml = '';
+            if (isKemenag) {
+                kemenagHtml = `
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-slate-600 mb-2">Tema Kurikulum Cinta (Pilih satu atau lebih)</label>
+                        <div id="tema-cinta-checkboxes_${type}" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            ${Object.keys(kurikulumCintaData).map(tema => `
+                                <label class="flex items-center space-x-3">
+                                    <input type="checkbox" value="${tema}" class="h-5 w-5 rounded border-slate-400 text-green-600 focus:ring-green-500 tema-cinta-cb">
+                                    <span>${tema}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div id="insersi-container_${type}" class="md:col-span-2 space-y-4 mt-4"></div>
+                `;
+            }
+
+            return `<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <input type="text" id="nama_sekolah_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Nama Sekolah/Madrasah *" required>
+                <input type="text" id="nama_guru_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Nama Guru Penyusun *" required>
+                <input type="text" id="mata_pelajaran_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Mata Pelajaran *" required>
+                <input type="text" id="kelas_semester_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Kelas/Semester">
+                <select id="fase_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg"><option value="">-- Pilih Fase --</option><option value="A">Fase A</option><option value="B">Fase B</option><option value="C">Fase C</option><option value="D">Fase D</option><option value="E">Fase E</option><option value="F">Fase F</option></select>
+                <input type="text" id="materi_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Materi Pokok/Topik *" required>
+                <div class="md:col-span-2"><label for="praktik_pedagogis_select_${type}" class="block text-sm font-medium text-slate-600 mb-1">Praktik Pedagogis</label><select id="praktik_pedagogis_select_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg"><option value="custom">-- Pilih Model Pembelajaran --</option><option value="dl">Deep Learning (DL)</option><option value="pbl">Problem Based Learning (PBL)</option><option value="pjbl">Project Based Learning (PjBL)</option><option value="pbt">Pembelajaran Berbasis Tugas/Produk</option><option value="tefa">Teaching Factory (TeFa)</option><option value="lainnya">Lainnya (Isi Manual)</option></select><textarea id="praktik_pedagogis_lainnya_${type}" rows="2" class="w-full mt-2 p-3 bg-slate-50 border border-slate-300 rounded-lg hidden" placeholder="Tuliskan nama model pembelajaran kustom Anda"></textarea></div>
+                <input type="text" id="sub_materi_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Sub Materi">
+                <input type="text" id="alokasi_waktu_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Alokasi Waktu">
+                ${kemenagHtml}
+            </div>`;
+        }
+
+        function createIdentifikasiHtml(type) {
+             return `<div class="space-y-6">
+                <textarea id="identitas_peserta_didik_${type}" rows="8" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="a. Identifikasi Kesiapan Peserta Didik. Akan diisi otomatis oleh AI."></textarea>
+                <textarea id="karakteristik_materi_${type}" rows="8" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="b. Karakteristik Materi Pelajaran. Akan diisi otomatis oleh AI."></textarea>
+                <div><label class="block text-base font-semibold text-slate-700 mb-3">c. Dimensi Profil Lulusan</label><div id="dimensi-profil_${type}" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"><label class="flex items-center space-x-3"><input type="checkbox" value="Keimanan dan Ketakwaan terhadap Tuhan YME" class="h-5 w-5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500"><span>Keimanan & Takwa</span></label><label class="flex items-center space-x-3"><input type="checkbox" value="Penalaran Kritis" class="h-5 w-5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500"><span>Penalaran Kritis</span></label><label class="flex items-center space-x-3"><input type="checkbox" value="Kolaborasi" class="h-5 w-5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500"><span>Kolaborasi</span></label><label class="flex items-center space-x-3"><input type="checkbox" value="Kesehatan" class="h-5 w-5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500"><span>Kesehatan</span></label><label class="flex items-center space-x-3"><input type="checkbox" value="Kewargaan" class="h-5 w-5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500"><span>Kewargaan</span></label><label class="flex items-center space-x-3"><input type="checkbox" value="Kreativitas" class="h-5 w-5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500"><span>Kreativitas</span></label><label class="flex items-center space-x-3"><input type="checkbox" value="Kemandirian" class="h-5 w-5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500"><span>Kemandirian</span></label><label class="flex items-center space-x-3"><input type="checkbox" value="Komunikasi" class="h-5 w-5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500"><span>Komunikasi</span></label></div></div></div>`;
+        }
+        
+        function createDesainHtml(type) {
+            return `<div class="space-y-6">
+                <textarea id="capaian_pembelajaran_${type}" rows="8" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Capaian Pembelajaran. Akan diisi otomatis oleh AI."></textarea>
+                <textarea id="lintas_disiplin_${type}" rows="8" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Lintas Disiplin Ilmu. Akan diisi otomatis oleh AI."></textarea>
+                <textarea id="tujuan_pembelajaran_${type}" rows="8" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Tujuan Pembelajaran. Akan diisi otomatis oleh AI."></textarea>
+                <textarea id="topik_pembelajaran_${type}" rows="8" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Topik Pembelajaran. Akan diisi otomatis oleh AI."></textarea>
+                <textarea id="kemitraan_pembelajaran_${type}" rows="8" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Kemitraan Pembelajaran. Akan diisi otomatis oleh AI."></textarea>
+                <textarea id="lingkungan_pembelajaran_${type}" rows="8" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Lingkungan Pembelajaran. Akan diisi otomatis oleh AI."></textarea>
+                <textarea id="pemanfaatan_digital_${type}" rows="8" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Pemanfaatan Digital. Akan diisi otomatis oleh AI."></textarea>
+            </div>`;
+        }
+
+        function createLangkahHtml(type) {
+            return `<div id="pertemuan-container_${type}"></div><div class="text-center mt-6"><button type="button" id="tambah-pertemuan-btn_${type}" class="text-blue-600 font-semibold hover:text-blue-800">+ Tambah Pertemuan</button></div>`;
+        }
+
+        function createAsesmenHtml(type) {
+            return `<textarea id="asesmen_${type}" rows="10" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Jelaskan teknik dan instrumen asesmen. Akan diisi otomatis oleh AI."></textarea>`;
+        }
+
+        function createLampiranHtml(type) {
+            return `<div class="space-y-6">
+                <div>
+                    <h3 class="text-lg font-semibold text-slate-800 mb-2">Lampiran 1: Rubrik Penilaian</h3>
+                    <p class="text-sm text-slate-500 mb-4">Tentukan jumlah kriteria (baris) dan level penilaian (kolom). Contoh: Baris diisi kriteria seperti 'Ketepatan Analisis', 'Kerja Sama Tim'. Kolom diisi level seperti 'Baru Berkembang', 'Layak', 'Cakap', 'Mahir'.</p>
+                    <div class="flex items-center gap-4 mb-2">
+                        <input type="number" id="rubric-rows_${type}" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Jumlah Kriteria (Baris)">
+                        <input type="number" id="rubric-cols_${type}" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Jumlah Level (Kolom)">
+                        <button type="button" id="create-rubric-btn_${type}" class="px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 whitespace-nowrap">Buat Tabel</button>
+                        <button type="button" id="generate-rubric-ai-btn_${type}" class="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 disabled:bg-gray-400 disabled:cursor-not-allowed whitespace-nowrap" disabled title="Buat tabel terlebih dahulu">
+                            <i class="ph-fill ph-sparkle mr-1"></i> Isi dengan AI
+                        </button>
+                    </div>
+                    <div id="rubric-builder-container_${type}"></div>
+                </div>
+                <textarea id="lampiran_materi_${type}" rows="10" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Materi bacaan siswa. Akan diisi otomatis oleh AI."></textarea>
+                <textarea id="lampiran_glosarium_${type}" rows="10" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Glosarium. Akan diisi otomatis oleh AI."></textarea>
+            </div>`;
+        }
+
+        function createPengesahanHtml(type) {
+            return `<div class="grid grid-cols-1 md:grid-cols-2 gap-6"><input type="text" id="ttd_tempat_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Tempat (Contoh: Tulungagung)"><input type="date" id="ttd_tanggal_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg"><input type="text" id="ttd_nama_kepsek_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="Nama Kepala Sekolah/Madrasah"><input type="text" id="ttd_nip_kepsek_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg" placeholder="NIP Kepala Sekolah/Madrasah"><input type="text" id="ttd_nip_guru_${type}" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg md:col-span-2" placeholder="NIP Guru"></div>`;
+        }
+
+        // --- EVENT LISTENERS & HANDLERS ---
+        function addFormEventListeners(type) {
+            const form = document.getElementById(`rpp-form-${type}`);
+            const container = document.getElementById(`${type}-form-container`);
+            let saveTimeout;
+            let currentStep = 0;
+            const navItems = form.querySelectorAll('.stepper-nav-item');
+            const contentPanels = form.querySelectorAll('.stepper-content');
+            const prevBtn = form.querySelector('.prev-step-btn');
+            const nextBtn = form.querySelector('.next-step-btn');
+            const finalBtn = form.querySelector('.generate-final-btn');
+            const progressBar = document.getElementById(`progress-bar_${type}`);
+            const totalSteps = navItems.length;
+
+            function updateStepperUI() {
+                contentPanels.forEach((panel, index) => {
+                    panel.style.display = index === currentStep ? 'block' : 'none';
+                });
+                navItems.forEach((nav, index) => {
+                    nav.classList.remove('active', 'completed');
+                    if (index < currentStep) nav.classList.add('completed');
+                    else if (index === currentStep) nav.classList.add('active');
+                });
+                progressBar.style.width = `${totalSteps > 1 ? (currentStep / (totalSteps - 1)) * 100 : 0}%`;
+                prevBtn.style.display = currentStep === 0 ? 'none' : 'inline-block';
+                nextBtn.style.display = currentStep === totalSteps - 1 ? 'none' : 'inline-block';
+                finalBtn.style.display = currentStep === totalSteps - 1 ? 'inline-block' : 'none';
+            }
+
+            navItems.forEach(nav => {
+                nav.addEventListener('click', () => {
+                    currentStep = parseInt(nav.dataset.step);
+                    updateStepperUI();
+                });
+            });
+
+            prevBtn.addEventListener('click', () => {
+                if (currentStep > 0) {
+                    currentStep--;
+                    updateStepperUI();
+                }
+            });
+
+            nextBtn.addEventListener('click', () => {
+                if (currentStep < totalSteps - 1) {
+                    currentStep++;
+                    updateStepperUI();
+                }
+            });
+            
+            form.querySelector('.generate-full-draft-btn').addEventListener('click', () => generateFullDraft(type));
+            document.getElementById(`tambah-pertemuan-btn_${type}`).addEventListener('click', () => addPertemuan(type));
+            
+            document.getElementById(`generate-rubric-ai-btn_${type}`).addEventListener('click', () => generateRubricWithAI(type));
+
+            document.getElementById(`create-rubric-btn_${type}`).addEventListener('click', function() {
+                const rows = parseInt(document.getElementById(`rubric-rows_${type}`).value) || 0;
+                const cols = parseInt(document.getElementById(`rubric-cols_${type}`).value) || 0;
+                const builderContainer = document.getElementById(`rubric-builder-container_${type}`);
+                const aiRubricBtn = document.getElementById(`generate-rubric-ai-btn_${type}`);
+
+                if (rows > 0 && cols > 0) {
+                    let tableHtml = '<table class="w-full mt-4 border border-collapse rubric-input-table">';
+                    tableHtml += '<thead><tr>';
+                    tableHtml += '<th class="border p-2 bg-slate-100"><textarea class="w-full p-1 border-none focus:ring-0 font-bold" placeholder="Kriteria Penilaian"></textarea></th>';
+                    for (let j = 0; j < cols; j++) {
+                        tableHtml += `<th class="border p-2 bg-slate-100"><textarea class="w-full p-1 border-none focus:ring-0 font-bold" placeholder="Level ${j+1}"></textarea></th>`;
+                    }
+                    tableHtml += '</tr></thead>';
+                    tableHtml += '<tbody>';
+                    for (let i = 0; i < rows; i++) {
+                        tableHtml += '<tr>';
+                        tableHtml += `<td class="border p-1"><textarea class="w-full h-24 p-1 border-none focus:ring-0 font-semibold" placeholder="Kriteria ${i+1}"></textarea></td>`;
+                        for (let j = 0; j < cols; j++) {
+                            tableHtml += `<td class="border p-1"><textarea class="w-full h-24 p-1 border-none focus:ring-0 rubric-cell" placeholder="Deskripsi untuk Level ${j+1}"></textarea></td>`;
+                        }
+                        tableHtml += '</tr>';
+                    }
+                    tableHtml += '</tbody></table>';
+                    builderContainer.innerHTML = tableHtml;
+                    aiRubricBtn.disabled = false; // Aktifkan tombol AI
+                    aiRubricBtn.title = "Isi rubrik secara otomatis dengan AI";
+                } else {
+                    builderContainer.innerHTML = '';
+                    aiRubricBtn.disabled = true; // Nonaktifkan jika tidak ada tabel
+                    aiRubricBtn.title = "Buat tabel terlebih dahulu";
+                }
+            });
+
+            document.getElementById(`praktik_pedagogis_select_${type}`).addEventListener('change', function() {
+                document.getElementById(`praktik_pedagogis_lainnya_${type}`).classList.toggle('hidden', this.value !== 'lainnya');
+            });
+
+            if (type === 'kemenag') {
+                const temaCintaContainer = form.querySelector(`#tema-cinta-checkboxes_${type}`);
+                const insersiContainer = form.querySelector(`#insersi-container_${type}`);
+
+                const updateInsersiDropdowns = () => {
+                    insersiContainer.innerHTML = '';
+                    const checkedBoxes = temaCintaContainer.querySelectorAll('input:checked');
+                    checkedBoxes.forEach(cb => {
+                        const tema = cb.value;
+                        const materiList = kurikulumCintaData[tema];
+                        const optionsHtml = materiList.map(materi => `<option value="${materi}">${materi}</option>`).join('');
+                        const dropdownHtml = `
+                            <div>
+                                <label class="block text-sm font-medium text-slate-600 mb-1">${tema}</label>
+                                <select class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg insersi-materi-select" data-tema="${tema}">
+                                    <option value="">-- Pilih Insersi Materi --</option>
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                        `;
+                        insersiContainer.innerHTML += dropdownHtml;
+                    });
+                };
+                
+                temaCintaContainer.addEventListener('change', (e) => {
+                    if (e.target.classList.contains('tema-cinta-cb')) {
+                        updateInsersiDropdowns();
+                    }
+                });
+            }
+            
+            const draftKey = `modulAjarDraft_${type}`;
+            const saveFeedback = container.querySelector('.save-feedback-msg');
+
+            function saveDraft() {
+                const formData = {};
+                form.querySelectorAll('input, textarea, select').forEach(input => {
+                    if (input.type === 'checkbox') {
+                        if (input.checked) formData[input.id] = true;
+                    } else {
+                        formData[input.id] = input.value;
+                    }
+                });
+                const pertemuanContainer = document.getElementById(`pertemuan-container_${type}`);
+                formData.pertemuanData = Array.from(pertemuanContainer.querySelectorAll('.pertemuan-block')).map(block => ({
+                    awal: block.querySelector('.langkah_awal').value,
+                    memahami: block.querySelector('.inti_memahami').value,
+                    mengaplikasi: block.querySelector('.inti_mengaplikasi').value,
+                    merefleksi: block.querySelector('.inti_merefleksi').value,
+                    penutup: block.querySelector('.langkah_penutup').value,
+                }));
+                const rubricTable = document.getElementById(`rubric-builder-container_${type}`).querySelector('table');
+                if(rubricTable) {
+                    formData.rubricData = Array.from(rubricTable.querySelectorAll('tr')).map(row => 
+                        Array.from(row.querySelectorAll('textarea')).map(cell => cell.value)
+                    );
+                }
+                localStorage.setItem(draftKey, JSON.stringify(formData));
+                saveFeedback.classList.remove('opacity-0');
+                setTimeout(() => saveFeedback.classList.add('opacity-0'), 2000);
+            }
+
+            function loadDraft() {
+                const savedData = JSON.parse(localStorage.getItem(draftKey));
+                if (!savedData) return;
+                form.querySelectorAll('input, textarea, select').forEach(input => {
+                    if (savedData[input.id]) {
+                         if (input.type === 'checkbox') input.checked = savedData[input.id];
+                         else input.value = savedData[input.id];
+                        if (input.tagName === 'SELECT') input.dispatchEvent(new Event('change'));
+                    }
+                });
+                if(savedData.pertemuanData && savedData.pertemuanData.length > 0) {
+                    savedData.pertemuanData.forEach(pData => addPertemuan(type, pData));
+                }
+                if(savedData.rubricData && savedData.rubricData.length > 0) {
+                    const rows = savedData.rubricData.length - 1; // -1 for header
+                    const cols = savedData.rubricData[0].length - 1; // -1 for criteria column
+                    document.getElementById(`rubric-rows_${type}`).value = rows;
+                    document.getElementById(`rubric-cols_${type}`).value = cols;
+                    document.getElementById(`create-rubric-btn_${type}`).click();
+                    setTimeout(() => {
+                        const rubricContainer = document.getElementById(`rubric-builder-container_${type}`);
+                        const allTextareas = rubricContainer.querySelectorAll('textarea');
+                        let dataIndex = 0;
+                        const flatData = savedData.rubricData.flat();
+                        allTextareas.forEach(ta => {
+                            if(flatData[dataIndex] !== undefined) {
+                                ta.value = flatData[dataIndex];
+                            }
+                            dataIndex++;
+                        });
+                    }, 100);
+                }
+            }
+            
+            form.addEventListener('input', () => {
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(saveDraft, 2000);
+            });
+
+            if (localStorage.getItem(draftKey)) {
+                const promptEl = container.querySelector('.draft-restore-prompt');
+                promptEl.classList.remove('hidden');
+                container.querySelector('.restore-draft-btn').onclick = () => { loadDraft(); promptEl.classList.add('hidden'); };
+                container.querySelector('.dismiss-draft-btn').onclick = () => { localStorage.removeItem(draftKey); promptEl.classList.add('hidden'); };
+            }
+
+            finalBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                generateOutput(type);
+            });
+
+            container.querySelector('.download-word-btn').addEventListener('click', () => downloadWord(type));
+            container.querySelector('.copy-gdocs-btn').addEventListener('click', () => copyForGDocs(type));
+            container.querySelector('.generate-assessment-btn').addEventListener('click', () => generateAssessmentQuestions(type));
+
+            updateStepperUI();
+        }
+
+        function addPertemuan(type, data = null) {
+            const pertemuanContainer = document.getElementById(`pertemuan-container_${type}`);
+            const pertemuanCount = pertemuanContainer.querySelectorAll('.pertemuan-block').length + 1;
+            const template = document.getElementById('pertemuan-template');
+            const clone = template.content.cloneNode(true);
+            const pertemuanBlock = clone.querySelector('.pertemuan-block');
+            
+            clone.querySelector('.pertemuan-title').textContent = `Pengalaman Belajar Pertemuan ${pertemuanCount}`;
+            
+            clone.querySelectorAll('textarea').forEach(textarea => {
+                const baseClass = textarea.classList[0];
+                textarea.id = `${baseClass}_${type}_pertemuan_${pertemuanCount}`;
+            });
+
+            if (data) {
+                const clean = (text) => (text || '').replace(/\\n/g, '\n');
+                pertemuanBlock.querySelector('.langkah_awal').value = clean(data.awal || data.kegiatan_awal);
+                pertemuanBlock.querySelector('.inti_memahami').value = clean(data.memahami || data.kegiatan_inti_memahami);
+                pertemuanBlock.querySelector('.inti_mengaplikasi').value = clean(data.mengaplikasi || data.kegiatan_inti_mengaplikasi);
+                pertemuanBlock.querySelector('.inti_merefleksi').value = clean(data.merefleksi || data.kegiatan_inti_merefleksi);
+                pertemuanBlock.querySelector('.langkah_penutup').value = clean(data.penutup || data.kegiatan_penutup);
+            }
+
+            clone.querySelector('.hapus-pertemuan-btn').addEventListener('click', () => {
+                pertemuanBlock.remove();
+                updatePertemuanTitles(type);
+            });
+            pertemuanContainer.appendChild(clone);
+        }
+
+        function updatePertemuanTitles(type) {
+            const pertemuanContainer = document.getElementById(`pertemuan-container_${type}`);
+            const allPertemuan = pertemuanContainer.querySelectorAll('.pertemuan-block');
+            allPertemuan.forEach((block, index) => {
+                block.querySelector('.pertemuan-title').textContent = `Pengalaman Belajar Pertemuan ${index + 1}`;
+            });
+        }
+
+        // --- AI FULL DRAFT LOGIC ---
+        async function generateFullDraft(type) {
+            const getVal = (id) => document.getElementById(id + `_${type}`)?.value || '';
+            const mapel = getVal('mata_pelajaran');
+            const fase = getVal('fase');
+            const materi = getVal('materi');
+            const modelPembelajaranValue = getVal('praktik_pedagogis_select');
+            const modelPembelajaranText = document.getElementById(`praktik_pedagogis_select_${type}`).selectedOptions[0].text;
+
+
+            if (!mapel || !fase || !materi) {
+                alert('Harap isi Mata Pelajaran, Fase, dan Materi Pokok terlebih dahulu untuk menggunakan AI.');
+                return;
+            }
+
+            const loadingModal = document.getElementById('ai-loading-modal');
+            const statusText = document.getElementById('ai-status-text');
+            loadingModal.classList.remove('hidden');
+
+            statusText.textContent = "Menganalisis Praktik Pedagogis...";
+            const modelSyntaxes = {
+                'dl': 'Deep Learning (DL) dengan sintaks: 1. Stimulus, 2. Identifikasi masalah, 3. Pengumpulan data, 4. Pembuktian, 5. Menarik simpulan, 6. Komunikasi, 7. Refleksi, 8. Aplikasi dan Tindak Lanjut.',
+                'pbl': 'Problem Based Learning (PBL) dengan sintaks: 1. Mengidentifikasi masalah, 2. Menetapkan masalah, 3. Mengembangkan solusi, 4. Melakukan tindakan strategis, 5. Melihat ulang dan mengevaluasi.',
+                'pjbl': 'Project Based Learning (PjBL) dengan sintaks: 1. Pertanyaan mendasar, 2. Mendesain perencanaan proyek, 3. Menyusun jadwal, 4. Memonitor siswa dan kemajuan proyek, 5. Menguji hasil dan evaluasi.',
+                'pbt': 'Pembelajaran Berbasis Tugas/Produk dengan sintaks: 1. Merencanakan produk, 2. Melaksanakan proses produksi, 3. Mengevaluasi produk, 4. Mengembangkan rencana pemasaran.',
+                'tefa': 'Teaching Factory (TeFa) dengan sintaks: 1. Merancang produk, 2. Membuat prototype, 3. Memvalidasi dan memverifikasi prototype, 4. Membuat produk masal.'
+            };
+            
+            let langkahPembelajaranInstruction = `Rancang pengalaman belajar yang kreatif dan relevan dengan materi.`;
+            if (modelSyntaxes[modelPembelajaranValue]) {
+                langkahPembelajaranInstruction = `Rancang pengalaman belajar yang secara ketat mengikuti model ${modelSyntaxes[modelPembelajaranValue]}. Elaborasikan setiap poin sintaks menjadi aktivitas konkret yang sesuai dengan materi pelajaran.`;
+            }
+
+            statusText.textContent = "Membangun prompt untuk AI...";
+            const dimensiProfil = `["Keimanan dan Ketakwaan terhadap Tuhan YME", "Penalaran Kritis", "Kolaborasi", "Kesehatan", "Kewargaan", "Kreativitas", "Kemandirian", "Komunikasi"]`;
+            let kemenagContext = '';
+            if (type === 'kemenag') {
+                const selectedInsersi = [];
+                document.querySelectorAll(`#insersi-container_${type} .insersi-materi-select`).forEach(select => {
+                    if (select.value) {
+                        selectedInsersi.push(`- Tema '${select.dataset.tema}': ${select.value}`);
+                    }
+                });
+                if (selectedInsersi.length > 0) {
+                    kemenagContext = `
+KONTEKS KHUSUS KEMENAG:
+Integrasikan nilai-nilai dari tema dan materi Kurikulum Cinta berikut:
+${selectedInsersi.join('\n')}
+`;
+                }
+            }
+
+            const prompt = `Anda adalah seorang ahli pengembang kurikulum di Indonesia yang sangat memahami Kurikulum Merdeka.
+TUGAS: Buatkan draf lengkap untuk sebuah Modul Ajar berdasarkan informasi berikut.
+
+KONTEKS MODUL AJAR:
+- Mata Pelajaran: "${mapel}"
+- Fase: "${fase}"
+- Materi Pokok/Topik: "${materi}"
+- Model Pembelajaran yang Dipilih: "${modelPembelajaranText}"
+${kemenagContext}
+
+INSTRUKSI UTAMA:
+1.  **CP & TP**: Gunakan pengetahuan Anda tentang Capaian Pembelajaran (CP) resmi untuk Fase yang diberikan, lalu turunkan menjadi beberapa Tujuan Pembelajaran (TP) yang logis dan terukur.
+2.  **Identifikasi & Desain**:
+    - Buatlah contoh identifikasi kesiapan peserta didik secara umum (pengetahuan awal, gaya belajar, minat).
+    - Jelaskan karakteristik materi pelajaran (jenis pengetahuan, relevansi, tingkat kesulitan).
+    - Pilih 2-3 dari 8 Dimensi Profil Lulusan berikut yang paling relevan: ${dimensiProfil}.
+    - Turunkan materi pokok menjadi beberapa topik atau sub-topik pembelajaran yang lebih spesifik.
+    - Berikan ide Lintas Disiplin Ilmu, Kemitraan, Lingkungan Pembelajaran, dan Pemanfaatan Digital yang relevan.
+3.  **Pengalaman Belajar**: ${langkahPembelajaranInstruction} Rancang untuk 2 (dua) pertemuan. Setiap pertemuan harus memiliki Kegiatan Awal, Kegiatan Inti (Memahami, Mengaplikasi, Merefleksi), dan Kegiatan Penutup.
+4.  **Asesmen & Lampiran**:
+    - Rancang draf asesmen (formatif dan sumatif) yang selaras dengan Tujuan Pembelajaran.
+    - Buatkan juga draf untuk lampiran: materi ajar singkat dan glosarium istilah penting.
+
+FORMAT OUTPUT:
+Berikan jawaban Anda HANYA dalam format JSON yang valid, tanpa teks atau penjelasan lain di luar JSON.`;
+
+            const jsonSchema = {
+                type: "OBJECT",
+                properties: {
+                    "identitas_peserta_didik": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                    "karakteristik_materi": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                    "capaian_pembelajaran": { "type": "STRING" },
+                    "tujuan_pembelajaran": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                    "dimensi_profil_terpilih": { "type": "ARRAY", "items": { "type": "STRING" } },
+                    "topik_pembelajaran": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                    "lintas_disiplin": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                    "kemitraan_pembelajaran": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                    "lingkungan_pembelajaran": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                    "pemanfaatan_digital": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                    "pertemuan": {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "kegiatan_awal": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                                "kegiatan_inti_memahami": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                                "kegiatan_inti_mengaplikasi": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                                "kegiatan_inti_merefleksi": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                                "kegiatan_penutup": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." }
+                            }
+                        }
+                    },
+                    "asesmen": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                    "lampiran_materi": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." },
+                    "lampiran_glosarium": { "type": "STRING", "description": "Gunakan format bullet point (-) dipisahkan oleh newline (\\n)." }
+                }
+            };
+            
+            statusText.textContent = "Menghubungi AI... Ini mungkin butuh beberapa saat.";
+            try {
+                let chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = {
+                    contents: chatHistory,
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: jsonSchema
+                    }
+                };
+                const apiKey = ""; // API key will be injected by the environment
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`API request failed with status ${response.status}`);
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates[0]?.content?.parts[0]?.text) {
+                    const jsonText = result.candidates[0].content.parts[0].text;
+                    const aiData = JSON.parse(jsonText);
+                    statusText.textContent = "Sukses! Mengisi form...";
+                    populateFormWithAiData(aiData, type);
+                } else {
+                    throw new Error("Struktur respons AI tidak valid.");
+                }
+
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+                statusText.textContent = `Terjadi kesalahan: ${error.message}`;
+                alert(`Gagal menghasilkan draf: ${error.message}`);
+            } finally {
+                setTimeout(() => {
+                    loadingModal.classList.add('hidden');
+                }, 2000);
+            }
+        }
+
+        function populateFormWithAiData(data, type) {
+            const cleanAndSet = (id, value) => {
+                const el = document.getElementById(id + `_${type}`);
+                if (el) {
+                    el.value = (value || '').replace(/\\n/g, '\n');
+                }
+            };
+
+            cleanAndSet('identitas_peserta_didik', data.identitas_peserta_didik);
+            cleanAndSet('karakteristik_materi', data.karakteristik_materi);
+            cleanAndSet('capaian_pembelajaran', data.capaian_pembelajaran);
+            cleanAndSet('tujuan_pembelajaran', data.tujuan_pembelajaran);
+            cleanAndSet('topik_pembelajaran', data.topik_pembelajaran);
+            cleanAndSet('lintas_disiplin', data.lintas_disiplin);
+            cleanAndSet('kemitraan_pembelajaran', data.kemitraan_pembelajaran);
+            cleanAndSet('lingkungan_pembelajaran', data.lingkungan_pembelajaran);
+            cleanAndSet('pemanfaatan_digital', data.pemanfaatan_digital);
+            cleanAndSet('asesmen', data.asesmen);
+            cleanAndSet('lampiran_materi', data.lampiran_materi);
+            cleanAndSet('lampiran_glosarium', data.lampiran_glosarium);
+
+            const pertemuanContainer = document.getElementById(`pertemuan-container_${type}`);
+            pertemuanContainer.innerHTML = '';
+            if (data.pertemuan && Array.isArray(data.pertemuan)) {
+                data.pertemuan.forEach(pData => addPertemuan(type, pData));
+            } else {
+                addPertemuan(type); 
+                addPertemuan(type);
+            }
+
+            const dimensiContainer = document.getElementById(`dimensi-profil_${type}`);
+            if (data.dimensi_profil_terpilih && dimensiContainer) {
+                dimensiContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                    cb.checked = data.dimensi_profil_terpilih.includes(cb.value);
+                });
+            }
+             document.getElementById(`capaian_pembelajaran_${type}`).dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        async function generateRubricWithAI(type) {
+            const getVal = (id) => document.getElementById(id + `_${type}`)?.value || '';
+            const mapel = getVal('mata_pelajaran');
+            const materi = getVal('materi');
+            const tujuan = getVal('tujuan_pembelajaran');
+            const rubricTable = document.querySelector(`#rubric-builder-container_${type} .rubric-input-table`);
+
+            if (!mapel || !materi || !tujuan) {
+                alert('Harap isi Mata Pelajaran, Materi, dan Tujuan Pembelajaran terlebih dahulu untuk hasil terbaik.');
+                return;
+            }
+            if (!rubricTable) {
+                alert('Tabel rubrik tidak ditemukan. Harap buat tabel terlebih dahulu.');
+                return;
+            }
+
+            const loadingModal = document.getElementById('ai-loading-modal');
+            const statusText = document.getElementById('ai-status-text');
+            loadingModal.classList.remove('hidden');
+            statusText.textContent = "Membangun prompt untuk rubrik...";
+
+            const headerCells = Array.from(rubricTable.querySelectorAll('thead th textarea'));
+            const levelNames = headerCells.slice(1).map(ta => ta.value || ta.placeholder); 
+
+            const bodyRows = Array.from(rubricTable.querySelectorAll('tbody tr'));
+            const criteriaNames = bodyRows.map(row => {
+                const criteriaTextarea = row.querySelector('td:first-child textarea');
+                return criteriaTextarea.value || criteriaTextarea.placeholder;
+            });
+
+            const prompt = `Anda adalah seorang ahli evaluasi pendidikan.
+TUGAS: Buat deskripsi indikator kinerja yang jelas dan terukur untuk setiap sel dalam sebuah rubrik penilaian.
+
+KONTEKS PENILAIAN:
+- Mata Pelajaran: "${mapel}"
+- Materi/Topik: "${materi}"
+- Tujuan Pembelajaran: "${tujuan}"
+
+STRUKTUR RUBRIK:
+- Kriteria Penilaian (Baris): ${JSON.stringify(criteriaNames)}
+- Level Kinerja (Kolom, dari terendah ke tertinggi): ${JSON.stringify(levelNames)}
+
+INSTRUKSI:
+1. Untuk setiap kriteria, tuliskan deskripsi perilaku yang dapat diamati untuk setiap level kinerja.
+2. Deskripsi harus menunjukkan gradasi yang jelas dari level terendah hingga tertinggi.
+3. Jika nama kriteria atau level masih generik (misal: "Kriteria 1", "Level 1"), buatlah nama yang lebih spesifik dan relevan dengan konteks mata pelajaran.
+
+FORMAT OUTPUT:
+Berikan jawaban HANYA dalam format JSON yang valid. Strukturnya harus berupa sebuah objek tunggal.
+- Key dari objek ini adalah nama-nama kriteria.
+- Value dari setiap key adalah sebuah objek lain, di mana key-nya adalah nama-nama level, dan value-nya adalah string deskripsi untuk sel tersebut.
+
+Contoh:
+{
+  "Nama Kriteria 1": {
+    "Nama Level 1": "Deskripsi untuk kriteria 1, level 1...",
+    "Nama Level 2": "Deskripsi untuk kriteria 1, level 2..."
+  },
+  "Nama Kriteria 2": {
+    "Nama Level 1": "Deskripsi untuk kriteria 2, level 1...",
+    "Nama Level 2": "Deskripsi untuk kriteria 2, level 2..."
+  }
+}`;
+            
+            statusText.textContent = "Menghubungi AI untuk membuat rubrik...";
+            try {
+                let chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = {
+                    contents: chatHistory,
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                    }
+                };
+                const apiKey = ""; // API key will be injected by the environment
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`API request failed with status ${response.status}`);
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates[0]?.content?.parts[0]?.text) {
+                    const jsonText = result.candidates[0].content.parts[0].text;
+                    const aiData = JSON.parse(jsonText);
+                    statusText.textContent = "Sukses! Mengisi tabel rubrik...";
+                    populateRubricWithAIData(aiData, type);
+                } else {
+                    console.log("Unexpected AI response structure:", result);
+                    throw new Error("Struktur respons AI untuk rubrik tidak valid.");
+                }
+
+            } catch (error) {
+                console.error("Error calling Gemini API for rubric:", error);
+                statusText.textContent = `Terjadi kesalahan: ${error.message}`;
+                alert(`Gagal menghasilkan rubrik: ${error.message}`);
+            } finally {
+                setTimeout(() => {
+                    loadingModal.classList.add('hidden');
+                }, 2000);
+            }
+        }
+
+        function populateRubricWithAIData(data, type) {
+            const rubricTable = document.querySelector(`#rubric-builder-container_${type} .rubric-input-table`);
+            if (!rubricTable) return;
+
+            const headerTextareas = rubricTable.querySelectorAll('thead th textarea');
+            const bodyRows = rubricTable.querySelectorAll('tbody tr');
+            
+            const aiCriteriaOrder = Object.keys(data);
+
+            aiCriteriaOrder.forEach((aiCriteriaName, rowIndex) => {
+                if (bodyRows[rowIndex]) {
+                    const row = bodyRows[rowIndex];
+                    const criteriaTextarea = row.querySelector('td:first-child textarea');
+                    const cellTextareas = row.querySelectorAll('td:not(:first-child) textarea');
+                    
+                    criteriaTextarea.value = aiCriteriaName;
+
+                    const aiLevelData = data[aiCriteriaName];
+                    const aiLevelOrder = Object.keys(aiLevelData);
+
+                    if (rowIndex === 0) {
+                        aiLevelOrder.forEach((aiLevelName, colIndex) => {
+                            if (headerTextareas[colIndex + 1]) {
+                                headerTextareas[colIndex + 1].value = aiLevelName;
+                            }
+                        });
+                    }
+
+                    aiLevelOrder.forEach((aiLevelName, colIndex) => {
+                         if (cellTextareas[colIndex]) {
+                            cellTextareas[colIndex].value = aiLevelData[aiLevelName];
+                         }
+                    });
+                }
+            });
+            
+            rubricTable.querySelector('textarea').dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        // Fungsi baru untuk menghasilkan soal asesmen dengan AI
+        async function generateAssessmentQuestions(type) {
+            const getVal = (id) => document.getElementById(id + `_${type}`)?.value || '';
+            const mapel = getVal('mata_pelajaran');
+            const materi = getVal('materi');
+            const tujuan = getVal('tujuan_pembelajaran');
+            const materiAjar = getVal('lampiran_materi');
+
+            if (!tujuan || !materiAjar) {
+                alert('Harap generate draf lengkap terlebih dahulu. Fitur ini memerlukan "Tujuan Pembelajaran" dan "Lampiran Materi" untuk membuat soal yang relevan.');
+                return;
+            }
+
+            const loadingModal = document.getElementById('ai-loading-modal');
+            const statusText = document.getElementById('ai-status-text');
+            loadingModal.classList.remove('hidden');
+            statusText.textContent = "Membangun prompt untuk soal asesmen...";
+
+            const prompt = `Anda adalah seorang guru ahli dan pembuat soal profesional di Indonesia.
+TUGAS: Buatkan satu set soal asesmen yang berkualitas tinggi berdasarkan konteks pembelajaran berikut.
+
+KONTEKS PEMBELAJARAN:
+- Mata Pelajaran: "${mapel}"
+- Materi Pokok: "${materi}"
+- Tujuan Pembelajaran yang ingin diukur: 
+${tujuan}
+- Materi Ajar sebagai referensi utama:
+${materiAjar}
+
+INSTRUKSI PEMBUATAN SOAL:
+1. Buat 5 (lima) soal Pilihan Ganda.
+   - Setiap soal harus memiliki 4 pilihan jawaban (A, B, C, D).
+   - Pastikan hanya ada satu jawaban yang benar.
+   - Buat pengecoh (distractor) yang masuk akal.
+2. Buat 3 (tiga) soal Esai.
+   - Soal esai harus mendorong pemikiran kritis atau penerapan konsep, tidak hanya hafalan.
+3. Sertakan Kunci Jawaban yang jelas untuk semua soal.
+   - Untuk Pilihan Ganda, sebutkan huruf pilihan yang benar.
+   - Untuk Esai, berikan poin-poin kunci atau rubrik singkat untuk penilaian.
+
+FORMAT OUTPUT:
+Berikan jawaban HANYA dalam format JSON yang valid. Gunakan struktur berikut:
+{
+  "pilihan_ganda": [
+    {
+      "soal": "Teks pertanyaan pilihan ganda 1...",
+      "pilihan": {
+        "A": "Teks pilihan A",
+        "B": "Teks pilihan B",
+        "C": "Teks pilihan C",
+        "D": "Teks pilihan D"
+      },
+      "jawaban": "A"
+    }
+  ],
+  "esai": [
+    {
+      "soal": "Teks pertanyaan esai 1...",
+      "kunci_jawaban": "Poin-poin kunci jawaban atau rubrik singkat..."
+    }
+  ]
+}`;
+            
+            const jsonSchema = {
+                type: "OBJECT",
+                properties: {
+                    "pilihan_ganda": {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                "soal": { type: "STRING" },
+                                "pilihan": {
+                                    type: "OBJECT",
+                                    properties: {
+                                        "A": { type: "STRING" },
+                                        "B": { type: "STRING" },
+                                        "C": { type: "STRING" },
+                                        "D": { type: "STRING" }
+                                    }
+                                },
+                                "jawaban": { type: "STRING" }
+                            }
+                        }
+                    },
+                    "esai": {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                "soal": { type: "STRING" },
+                                "kunci_jawaban": { type: "STRING" }
+                            }
+                        }
+                    }
+                }
+            };
+
+            statusText.textContent = "Menghubungi AI untuk membuat soal...";
+            try {
+                let chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = {
+                    contents: chatHistory,
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: jsonSchema
+                    }
+                };
+                const apiKey = ""; // API key will be injected by the environment
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`API request failed with status ${response.status}`);
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates[0]?.content?.parts[0]?.text) {
+                    const jsonText = result.candidates[0].content.parts[0].text;
+                    const aiData = JSON.parse(jsonText);
+                    statusText.textContent = "Sukses! Menampilkan soal...";
+                    displayAssessmentModal(aiData);
+                } else {
+                    throw new Error("Struktur respons AI untuk soal tidak valid.");
+                }
+
+            } catch (error) {
+                console.error("Error calling Gemini API for assessment:", error);
+                statusText.textContent = `Terjadi kesalahan: ${error.message}`;
+                alert(`Gagal menghasilkan soal: ${error.message}`);
+            } finally {
+                setTimeout(() => {
+                    loadingModal.classList.add('hidden');
+                }, 1500);
+            }
+        }
+
+        function displayAssessmentModal(data) {
+            const modal = document.getElementById('assessment-modal');
+            const modalContent = modal.querySelector('div'); // The transformable div
+            const contentContainer = document.getElementById('assessment-modal-content');
+            
+            let html = '';
+
+            if (data.pilihan_ganda && data.pilihan_ganda.length > 0) {
+                html += '<h4>A. Soal Pilihan Ganda</h4>';
+                html += '<ol>';
+                data.pilihan_ganda.forEach(item => {
+                    html += `<li class="mb-4">
+                        <p class="font-semibold">${item.soal}</p>
+                        <ol type="A" class="list-inside list-alpha">
+                            <li>${item.pilihan.A}</li>
+                            <li>${item.pilihan.B}</li>
+                            <li>${item.pilihan.C}</li>
+                            <li>${item.pilihan.D}</li>
+                        </ol>
+                        <p class="text-sm mt-1"><strong>Kunci Jawaban:</strong> ${item.jawaban}</p>
+                    </li>`;
+                });
+                html += '</ol>';
+            }
+
+            if (data.esai && data.esai.length > 0) {
+                html += '<h4 class="mt-6">B. Soal Esai</h4>';
+                html += '<ol>';
+                data.esai.forEach(item => {
+                    html += `<li class="mb-4">
+                        <p class="font-semibold">${item.soal}</p>
+                        <p class="text-sm mt-1"><strong>Kunci Jawaban:</strong> ${item.kunci_jawaban}</p>
+                    </li>`;
+                });
+                html += '</ol>';
+            }
+
+            contentContainer.innerHTML = html;
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+            }, 10);
+        }
+
+
+        // --- OUTPUT GENERATION & EXPORT ---
+        function formatTextToHtml(text) {
+            if (!text || !text.trim()) return '<i>(Tidak diisi)</i>';
+            const lines = text.trim().split('\n').filter(line => line.trim() !== '');
+            let html = '';
+            let inList = false;
+            lines.forEach(line => {
+                const isListItem = line.trim().startsWith('-') || line.trim().startsWith('*');
+                if (isListItem && !inList) {
+                    html += '<ul>';
+                    inList = true;
+                }
+                if (!isListItem && inList) {
+                    html += '</ul>';
+                    inList = false;
+                }
+                if (isListItem) {
+                    html += `<li>${line.trim().replace(/^- |^\* /, '')}</li>`;
+                } else {
+                    html += `<p>${line.trim()}</p>`;
+                }
+            });
+            if (inList) {
+                html += '</ul>';
+            }
+            return html;
+        }
+        
+        function generateOutput(type) {
+            const container = document.getElementById(`${type}-form-container`);
+            const getVal = (id) => document.getElementById(id + `_${type}`).value;
+            const format = (id) => formatTextToHtml(getVal(id));
+            const getCheckedValues = (containerId) => {
+                const checkboxes = document.querySelectorAll(`#${containerId}_${type} input[type="checkbox"]:checked`);
+                if (checkboxes.length === 0) return '<ul><li><i>(Tidak ada yang dipilih)</i></li></ul>';
+                return `<ul>${Array.from(checkboxes).map(cb => `<li>${cb.value}</li>`).join('')}</ul>`;
+            };
+            const selectedOption = document.getElementById(`praktik_pedagogis_select_${type}`);
+            let praktikPedagogisText;
+            if (selectedOption.value === 'lainnya') praktikPedagogisText = getVal('praktik_pedagogis_lainnya') || '<i>Lainnya (Tidak diisi)</i>';
+            else if (selectedOption.value === 'custom') praktikPedagogisText = '<i>(Tidak dipilih)</i>';
+            else praktikPedagogisText = selectedOption.options[selectedOption.selectedIndex].text;
+            
+            const ttdTanggalValue = getVal('ttd_tanggal');
+            let ttdTanggalFormatted = '<i>(Tidak diisi)</i>';
+            if (ttdTanggalValue) {
+                const [year, month, day] = ttdTanggalValue.split('-');
+                const date = new Date(Date.UTC(year, month - 1, day));
+                ttdTanggalFormatted = date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            }
+
+            const data = {
+                nama_sekolah: getVal('nama_sekolah') || '<i>(Tidak diisi)</i>', nama_guru: getVal('nama_guru') || '<i>(Tidak diisi)</i>', mata_pelajaran: getVal('mata_pelajaran') || '<i>(Tidak diisi)</i>', kelas_semester: getVal('kelas_semester') || '<i>(Tidak diisi)</i>', fase: getVal('fase') || '<i>(Tidak diisi)</i>', materi: getVal('materi') || '<i>(Tidak diisi)</i>', sub_materi: getVal('sub_materi') || '<i>(Tidak diisi)</i>', alokasi_waktu: getVal('alokasi_waktu') || '<i>(Tidak diisi)</i>',
+                tema_cinta: type === 'kemenag' ? Array.from(document.querySelectorAll(`#tema-cinta-checkboxes_${type} input:checked`)).map(cb => cb.value).join(', ') || '<i>(Tidak diisi)</i>' : null,
+                insersi_materi: type === 'kemenag' ? Array.from(document.querySelectorAll(`#insersi-container_${type} select`)).map(s => s.value).filter(v => v).join(', ') || '<i>(Tidak diisi)</i>' : null,
+                identitas_peserta_didik: format('identitas_peserta_didik'), karakteristik_materi: format('karakteristik_materi'), dimensi_profil: getCheckedValues('dimensi-profil'),
+                capaian_pembelajaran: format('capaian_pembelajaran'), lintas_disiplin: format('lintas_disiplin'), tujuan_pembelajaran: format('tujuan_pembelajaran'), topik_pembelajaran: format('topik_pembelajaran'), praktik_pedagogis: praktikPedagogisText, kemitraan_pembelajaran: format('kemitraan_pembelajaran'), lingkungan_pembelajaran: format('lingkungan_pembelajaran'), pemanfaatan_digital: format('pemanfaatan_digital'),
+                asesmen: format('asesmen'),
+                ttd_tempat: getVal('ttd_tempat') || '.....................', ttd_tanggal: ttdTanggalFormatted, ttd_nama_kepsek: getVal('ttd_nama_kepsek') || '.....................................', ttd_nip_kepsek: getVal('ttd_nip_kepsek') || '.....................................', ttd_nip_guru: getVal('ttd_nip_guru') || '.....................................',
+                lampiran_materi: format('lampiran_materi'), lampiran_glosarium: format('lampiran_glosarium'),
+            };
+
+            let pertemuanHtml = '';
+            container.querySelectorAll(`#pertemuan-container_${type} .pertemuan-block`).forEach((block, index) => {
+                const pIndex = index + 1;
+                pertemuanHtml += `<tr><td colspan="2" class="header-cell header-langkah">PENGALAMAN BELAJAR PERTEMUAN ${pIndex}</td></tr>`;
+                pertemuanHtml += `<tr><td class="label-cell">Kegiatan Awal</td><td>${formatTextToHtml(block.querySelector('.langkah_awal').value)}</td></tr>`;
+                pertemuanHtml += `<tr><td class="label-cell" style="font-weight: bold;">A. Memahami (Berkesadaran, Bermakna)</td><td>${formatTextToHtml(block.querySelector('.inti_memahami').value)}</td></tr>`;
+                pertemuanHtml += `<tr><td class="label-cell" style="font-weight: bold;">B. Mengaplikasi (Bermakna, Menggembirakan)</td><td>${formatTextToHtml(block.querySelector('.inti_mengaplikasi').value)}</td></tr>`;
+                pertemuanHtml += `<tr><td class="label-cell" style="font-weight: bold;">C. Merefleksi (Berkesadaran, Bermakna)</td><td>${formatTextToHtml(block.querySelector('.inti_merefleksi').value)}</td></tr>`;
+                pertemuanHtml += `<tr><td class="label-cell">Kegiatan Penutup</td><td>${formatTextToHtml(block.querySelector('.langkah_penutup').value)}</td></tr>`;
+            });
+
+            const rubricBuilder = document.getElementById(`rubric-builder-container_${type}`);
+            let rubricHtml = '';
+            if (rubricBuilder && rubricBuilder.querySelector('table')) {
+                const table = rubricBuilder.querySelector('table').cloneNode(true);
+                table.querySelectorAll('textarea').forEach(textarea => {
+                    const cellContent = formatTextToHtml(textarea.value);
+                    textarea.parentElement.innerHTML = cellContent;
+                });
+                rubricHtml = `<h3 style="font-size: 1.125rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.5rem;">Lampiran 1: Rubrik Penilaian</h3><table class="rubric-table-output">${table.innerHTML}</table>`;
+            }
+
+            let identitasTable = `<table class="output-table mb-4"><tr><td colspan="2" class="header-cell header-identitas-modul">IDENTITAS MODUL AJAR</td></tr><tr><td class="label-cell">Nama Sekolah</td><td>${data.nama_sekolah}</td></tr><tr><td class="label-cell">Nama Guru</td><td>${data.nama_guru}</td></tr><tr><td class="label-cell">Mata Pelajaran</td><td>${data.mata_pelajaran}</td></tr><tr><td class="label-cell">Kelas/Semester</td><td>${data.kelas_semester}</td></tr><tr><td class="label-cell">Fase</td><td>${data.fase}</td></tr><tr><td class="label-cell">Materi</td><td>${data.materi}</td></tr><tr><td class="label-cell">Sub Materi</td><td>${data.sub_materi}</td></tr>`;
+            if (type === 'kemenag') identitasTable += `<tr><td class="label-cell">Tema Kurikulum Cinta</td><td>${data.tema_cinta}</td></tr><tr><td class="label-cell">Insersi Materi</td><td>${data.insersi_materi}</td></tr>`;
+            identitasTable += `<tr><td class="label-cell">Alokasi Waktu</td><td>${data.alokasi_waktu}</td></tr></table>`;
+
+            const signatureBlock = `<table class="signature-table" style="width: 100%; border-collapse: collapse; margin-top: 4rem;"><tbody><tr><td style="width: 50%; padding-bottom: 80px;"><p>Mengetahui,</p><p>Kepala Sekolah/Madrasah</p></td><td style="width: 50%; padding-bottom: 80px;"><p>${data.ttd_tempat}, ${data.ttd_tanggal}</p><p>Guru Mata Pelajaran</p></td></tr><tr><td style="width: 50%;"><p style="font-weight: bold; text-decoration: underline;">${data.ttd_nama_kepsek}</p><p>NIP. ${data.ttd_nip_kepsek}</p></td><td style="width: 50%;"><p style="font-weight: bold; text-decoration: underline;">${data.nama_guru}</p><p>NIP. ${data.ttd_nip_guru}</p></td></tr></tbody></table>`;
+            const lampiranBlock = `<div class="lampiran-output-section mt-6 page-break">${rubricHtml}${data.lampiran_materi !== '<i>(Tidak diisi)</i>' ? `<h3 style="font-size: 1.125rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.5rem;">Lampiran 2: Materi Bacaan Siswa</h3><div>${data.lampiran_materi}</div>` : ''}${data.lampiran_glosarium !== '<i>(Tidak diisi)</i>' ? `<h3 style="font-size: 1.125rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.5rem;">Lampiran 3: Glosarium</h3><div>${data.lampiran_glosarium}</div>` : ''}</div>`;
+            const outputHtml = `<h2 class="text-2xl font-bold text-center mb-1 text-slate-800">MODUL AJAR</h2><h3 class="text-xl font-semibold text-center mb-6 text-slate-700">(PENDEKATAN PEMBELAJARAN MENDALAM)</h3>${identitasTable}<table class="output-table"><tr><td colspan="2" class="header-cell header-identifikasi">1. IDENTIFIKASI</td></tr><tr><td class="label-cell">Kesiapan Peserta Didik</td><td>${data.identitas_peserta_didik}</td></tr><tr><td class="label-cell">Karakteristik Materi</td><td>${data.karakteristik_materi}</td></tr><tr><td class="label-cell">Dimensi Profil Lulusan</td><td>${data.dimensi_profil}</td></tr><tr><td colspan="2" class="header-cell header-desain">2. DESAIN PEMBELAJARAN</td></tr><tr><td class="label-cell">Capaian Pembelajaran</td><td>${data.capaian_pembelajaran}</td></tr><tr><td class="label-cell">Lintas Disiplin Ilmu</td><td>${data.lintas_disiplin}</td></tr><tr><td class="label-cell">Tujuan Pembelajaran</td><td>${data.tujuan_pembelajaran}</td></tr><tr><td class="label-cell">Topik Pembelajaran</td><td>${data.topik_pembelajaran}</td></tr><tr><td class="label-cell">Praktik Pedagogis</td><td>${data.praktik_pedagogis}</td></tr><tr><td class="label-cell">Kemitraan Pembelajaran</td><td>${data.kemitraan_pembelajaran}</td></tr><tr><td class="label-cell">Lingkungan Pembelajaran</td><td>${data.lingkungan_pembelajaran}</td></tr><tr><td class="label-cell">Pemanfaatan Digital</td><td>${data.pemanfaatan_digital}</td></tr>${pertemuanHtml}<tr><td colspan="2" class="header-cell header-asesmen">4. ASESMEN PEMBELAJARAN</td></tr><tr><td colspan="2">${data.asesmen}</td></tr></table>${lampiranBlock}${signatureBlock}`;
+            
+            const outputContainer = container.querySelector('.output-container');
+            const rppOutput = container.querySelector('.rpp-output');
+            rppOutput.innerHTML = outputHtml;
+            outputContainer.classList.remove('hidden');
+            outputContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function downloadWord(type) {
+            const container = document.getElementById(`${type}-form-container`);
+            const outputContent = container.querySelector('.rpp-output').innerHTML;
+            if (!outputContent) { alert('Silakan generate modul ajar terlebih dahulu!'); return; }
+            var static_css = `<style>body{font-family:'Times New Roman',Times,serif;font-size:12pt}table{border-collapse:collapse;width:100%;margin-bottom:16px}td,th{border:1px solid #000;padding:8px;vertical-align:top}.signature-table,.signature-table td{border:none!important;text-align:center}.label-cell{font-weight:700;background-color:#f2f2f2}.header-cell{font-weight:700;text-align:center;font-size:14pt}.header-identitas-modul{background-color:#e2e3f5}.header-identifikasi{background-color:#cce5ff}.header-desain{background-color:#d4edda}.header-langkah{background-color:#f8d7da}.header-asesmen{background-color:#fff3cd}.header-lampiran{background-color:#f3e8ff}ul{list-style-type:disc;margin-left:20px; padding-left: 20px;} ol{list-style-type:decimal;margin-left:20px; padding-left: 20px;} p{margin:0; padding:0;} i{color:#555}.page-break{page-break-before:always}</style>`;
+            var docx = htmlDocx.asBlob(static_css + outputContent);
+            saveAs(docx, 'ModulAjar-Generated.docx');
+        }
+        
+        // --- PERUBAHAN DIMULAI ---
+        // Mengganti navigator.clipboard.write dengan document.execCommand('copy')
+        function copyForGDocs(type) {
+            const container = document.getElementById(`${type}-form-container`);
+            const outputContent = container.querySelector('.rpp-output').innerHTML;
+            if (!outputContent) { alert('Silakan generate modul ajar terlebih dahulu!'); return; }
+            const feedbackMsg = container.querySelector('.copy-feedback-msg');
+
+            const tempEl = document.createElement('div');
+            tempEl.style.position = 'absolute';
+            tempEl.style.left = '-9999px';
+            tempEl.innerHTML = outputContent; // Salin HTML
+            document.body.appendChild(tempEl);
+
+            const range = document.createRange();
+            range.selectNodeContents(tempEl);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    feedbackMsg.classList.remove('hidden');
+                    setTimeout(() => feedbackMsg.classList.add('hidden'), 3000);
+                } else {
+                    throw new Error('Copy command was not successful');
+                }
+            } catch (err) {
+                console.error('Gagal menyalin ke clipboard', err);
+                alert('Gagal menyalin. Browser Anda mungkin tidak mendukung fitur ini.');
+            }
+
+            selection.removeAllRanges();
+            document.body.removeChild(tempEl);
+        }
+        // --- PERUBAHAN SELESAI ---
+
+    </script>
+</body>
+</html>
